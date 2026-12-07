@@ -28,16 +28,17 @@
 
 vault 是纯 markdown 文件目录，**任何 AI 助手都能用**——只要能读文件、写文件，就能操作 vault。
 
-| AI 助手            | 项目指令文件                      | 如何让 AI 发现 vault                     |
-| ------------------ | --------------------------------- | ---------------------------------------- |
-| **Claude Code**    | `CLAUDE.md`                       | 写"详细上下文在 `.obsidian-vault/`"      |
-| **Codex (OpenAI)** | `.codex.md` 或 `AGENTS.md`        | 同上，在指令文件中指向 vault             |
-| **Cursor**         | `.cursorrules`                    | 在 rules 中指向 vault                    |
-| **GitHub Copilot** | `.github/copilot-instructions.md` | 在 instructions 中指向 vault             |
-| **Windsurf**       | `.windsurfrules`                  | 在 rules 中指向 vault                    |
-| **Aider**          | `CONVENTIONS.md`                  | 在 conventions 中指向 vault              |
-| **通用**           | `AGENTS.md`                       | 标准入口，任何支持项目级指令的助手都能读 |
-| **非代码/资料项目** | `README.md`                      | 资源/资料类项目可用 README 兼任指令入口 |
+| AI 助手                    | 项目指令文件                      | 如何让 AI 发现 vault                     |
+| -------------------------- | --------------------------------- | ---------------------------------------- |
+| **Claude Code**            | `CLAUDE.md`                       | 写"详细上下文在 `.obsidian-vault/`"      |
+| **Codex (OpenAI)**         | `.codex.md` 或 `AGENTS.md`        | 同上，在指令文件中指向 vault             |
+| **Cursor**                 | `.cursorrules`                    | 在 rules 中指向 vault                    |
+| **GitHub Copilot**         | `.github/copilot-instructions.md` | 在 instructions 中指向 vault             |
+| **Windsurf**               | `.windsurfrules`                  | 在 rules 中指向 vault                    |
+| **Aider**                  | `CONVENTIONS.md`                  | 在 conventions 中指向 vault              |
+| **DeepSeek Harness (DSH)** | `AGENTS.md`（也认 `CLAUDE.md`）   | 自动加载项目根到工作目录的 `AGENTS.md`   |
+| **通用**                   | `AGENTS.md`                       | 标准入口，任何支持项目级指令的助手都能读 |
+| **非代码/资料项目**        | `README.md`                       | 资源/资料类项目可用 README 兼任指令入口  |
 
 ### 通用的"让 AI 发现 vault"引导语
 
