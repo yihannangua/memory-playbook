@@ -1,0 +1,12 @@
+.DS_Store
+
+# 本地私有资料：各项目原始回收报告，含真实路径/端口/业务待办，不进入公开仓库
+_内部资料/
+
+# macOS 压缩包垃圾条目
+__MACOSX/
+
+# 构建产物：由 scripts/build-skill.sh 从根目录源文件生成，不入库
+skill/
+skill.zip
+skill.zip.bak
