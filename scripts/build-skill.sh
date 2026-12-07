@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 构建 skill/ 目录与 skill.zip。
 #
-# 单一源：根目录下的 SKILL.md、obsidian-vault-guide.md、使用指南.md 是唯一真相；
+# 单一源：根目录下的 SKILL.md、memory-playbook-guide.md、使用指南.md 是唯一真相；
 # skill/ 只是这三份文件的打包副本，禁止手工编辑，改了源文件就跑本脚本。
 #
 # 打包用 python3 的 zipfile 而非 zip 命令：macOS 自带的 Info-ZIP 3.0 不写 UTF-8
@@ -15,13 +15,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SKILL_DIR="$ROOT/skill"
 ZIP="$ROOT/skill.zip"
-FILES=("SKILL.md" "obsidian-vault-guide.md" "使用指南.md" "CHANGELOG.md")
+FILES=("SKILL.md" "memory-playbook-guide.md" "使用指南.md" "CHANGELOG.md")
 
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
 
 # --- 安全护栏：只允许操作本仓库内的 skill/ 与 skill.zip ---
-[ -f "$ROOT/obsidian-vault-guide.md" ] || die "根目录不像本仓库：缺少 obsidian-vault-guide.md"
+[ -f "$ROOT/memory-playbook-guide.md" ] || die "根目录不像本仓库：缺少 memory-playbook-guide.md"
 [ "$SKILL_DIR" = "$ROOT/skill" ] || die "skill 目录路径异常：$SKILL_DIR"
 
 for f in "${FILES[@]}"; do

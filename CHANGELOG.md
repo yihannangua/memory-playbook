@@ -4,6 +4,14 @@
 
 升级约定：**新增可直接补；变更先看 diff；⚠ 标记的需人工确认后再改，尤其是影响已有历史记录的改动。**
 
+## 2.2.0 — 2026-12-07
+
+### 变更
+
+- ⚠ **项目更名**：`obsidian-vault-skill` → **`memory-playbook`**。仓库、技能名（`SKILL.md` 的 `name`）、README/使用指南/规范的标题与触发语全部同步；原仓库地址由 GitHub 自动重定向。
+- 规范文件改名：`obsidian-vault-guide.md` → `memory-playbook-guide.md`；`obsidian-vault-guide-v1.md` → `memory-playbook-guide-v1.md`。
+- 技能触发词由 `obsidian-vault` 改为 `memory-playbook`；`.obsidian-vault/` **目录名不变**（它指的是产出的知识库目录，与项目品牌无关）。
+
 ## 2.1.0 — 2026-12-07
 
 ### 新增

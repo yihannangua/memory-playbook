@@ -1,13 +1,13 @@
 ---
-name: obsidian-vault
+name: memory-playbook
 description: >-
-  为项目搭建或升级 Obsidian Vault 项目记忆库（项目根目录下的 .obsidian-vault/
-  双向链接 markdown 知识库），让 AI 编程助手跨会话复用项目上下文并管理进度。
-  用于初始化项目知识库、把既有 docs 提炼成 vault、升级旧版 vault 落地、检查
-  知识库是否合规，或回收各项目对这套规范做的本地化改进。
+  为 AI 编程助手搭建或升级项目记忆库：在项目根目录建 .obsidian-vault/ 双向链接
+  markdown 知识库，让 AI 跨会话复用项目上下文并管理进度。用于初始化项目知识库、
+  把既有 docs 提炼成 vault、升级旧版 vault 落地、检查知识库是否合规，或回收各
+  项目对这套规范做的本地化改进。
 ---
 
-# Obsidian Vault 项目记忆库
+# Memory Playbook · AI 项目记忆库规范
 
 一套给 AI 编程助手用的「项目长期记忆」规范：把项目知识拆成 20–30 个小 markdown 文件，用 `[[双向链接]]` 织成网络，AI 每次只读 2–3 个相关文件就能进入上下文，任务结束再写回。
 
@@ -23,7 +23,7 @@ description: >-
 
 ## 怎么用（按顺序执行）
 
-1. **诊断**：读 `obsidian-vault-guide.md` §一（项目类型、技术栈、文档现状、命令、Git 现状、是否多对话/跨机）。
+1. **诊断**：读 `memory-playbook-guide.md` §一（项目类型、技术栈、文档现状、命令、Git 现状、是否多对话/跨机）。
 2. **选场景**：全新项目走 §四，已有项目改造走 §五；模板一律从 §三 抄，不要自创结构。
 3. **配入口**：按 §六 写根目录指令文件（`AGENTS.md` / `CLAUDE.md` / `README.md`），顶部放「读入口 + 写日志」双向发现语。
 4. **定 Git**：按 §7.1 二选一（vault 正文入库 / 整体不入库），写进 `.gitignore` 与首条 ADR，不臆造默认。
@@ -34,11 +34,11 @@ description: >-
 
 | 文件 | 用途 |
 |------|------|
-| `obsidian-vault-guide.md` | 完整规范（近千行），AI 的执行依据，按需加载不整篇背 |
+| `memory-playbook-guide.md` | 完整规范（近千行），AI 的执行依据，按需加载不整篇背 |
 | `使用指南.md` | 给人看的 68 行上手说明；需要向用户解释时用它，不要把长规范转述给用户 |
 | `回收提示词.md` | 跨机器只读回收各项目本地化改进的提示词 |
 | `CHANGELOG.md` | 版本变更；升级老项目时逐条对照，⚠ 标记的先问用户 |
-| `obsidian-vault-guide-v1.md` | v1 存档，只读留底 |
+| `memory-playbook-guide-v1.md` | v1 存档，只读留底 |
 | `scripts/build-skill.sh` | 生成 `skill/` 与 `skill.zip` 的构建脚本（改了上面任一份文档后跑它） |
 
 ## 硬约束

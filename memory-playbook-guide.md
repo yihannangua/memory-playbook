@@ -2,7 +2,7 @@
 >
 > 每次任务开始：先读 `00-入口.md`、`00-总控.md`（若有）与 `00-使用与更新指南.md`。每次任务结束：必须更新 `90-日志/变更日志.md`（含验证结果与遗留项），状态、架构、接口、命令或决策变化时同步对应笔记，并在最终回复说明本次 vault 更新情况；无需更新也要说明原因。
 
-# Obsidian Vault — AI 项目知识库搭建指南（v2）
+# Memory Playbook — AI 项目知识库搭建指南（v2）
 
 > 在任何项目中使用 Obsidian 双向链接 `[[link]]` + frontmatter + 模块化 markdown，为 AI 编程助手搭建结构化的项目长期记忆。
 >
@@ -299,7 +299,7 @@ updated: {{DATE}}
 
 ## 参考
 
-- 源指南: `obsidian-vault-guide.md`（本 skill）
+- 源指南: `memory-playbook-guide.md`（本 skill）
 - 相关: [[00-入口]]、[[90-日志/变更日志]]
 ```
 
