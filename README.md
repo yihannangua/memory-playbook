@@ -4,7 +4,7 @@
 
 每次开新对话，AI 都不记得这个项目干到哪、为什么这么设计、踩过哪些坑，你得重新交代一遍。这个仓库把"重讲"变成一次性投入：在项目根目录建一个 `.obsidian-vault/` 笔记库，把项目知识拆成 20–30 个小 markdown 文件，用 `[[双向链接]]` 连成网。AI 每次任务只读相关的 2–3 篇就能接上上下文，干完活再把结果写回去。
 
-纯文档规范：不装 Obsidian，不装插件。任何能读写文件的 AI 助手都能用——Claude Code / Codex / Cursor / Copilot / Windsurf / Aider / 通用 agent。
+以文档为主，另附一个零依赖的 Python 脚本（可选）：不装 Obsidian，不装插件。任何能读写文件的 AI 助手都能用——Claude Code / Codex / Cursor / Copilot / Windsurf / Aider / 通用 agent。
 
 记忆是项目里的普通 Markdown 文件，不属于任何一家工具：今天用 Codex，明天换 DSH 或 Claude Code，读的都是同一份 vault。
 
@@ -50,10 +50,12 @@
 | 文件 | 用途 |
 |------|------|
 | [SKILL.md](SKILL.md) | 技能入口：触发条件、执行顺序、硬约束 |
-| [memory-playbook-guide.md](memory-playbook-guide.md) | 完整规范（近千行），AI 的执行依据 |
+| [memory-playbook-guide.md](memory-playbook-guide.md) | 完整规范（千余行），AI 的执行依据 |
 | [使用指南.md](使用指南.md) | 给人看的 5 步上手 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更，老项目据此判断要不要升级 |
 | [回收提示词.md](回收提示词.md) | 跨机器回收各项目本地化改进的提示词 |
+| `scripts/sync_control_board.py` | 可选：让 `00-总控.md` 任务区由事实源生成（`--init` / `--apply` / `--check`，guide §8.7） |
+| `templates/` | 可选：提交钩子与 CI 模板，配合上面的脚本使用 |
 | [memory-playbook-guide-v1.md](memory-playbook-guide-v1.md) | v1 存档，仅追溯 |
 | `scripts/build-skill.sh` | 生成 `skill/` 与 `skill.zip`（改了源文件就跑） |
 

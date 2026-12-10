@@ -10,3 +10,7 @@ __MACOSX/
 skill/
 skill.zip
 skill.zip.bak
+
+# Python 运行缓存
+__pycache__/
+*.pyc

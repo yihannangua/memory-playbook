@@ -1,0 +1,22 @@
+# memory-playbook §8.7：CI 兜底门禁（只检查、不改）
+#
+# 使用：复制到项目的 .github/workflows/control-board.yml。
+# 前提：事实源（默认 .project-state/tasks.json）必须随仓库提交，CI 才读得到；
+#       若事实源只在本机 git common-dir，CI 无法检查，只能靠提交钩子。
+
+name: control-board
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: 总控与事实源一致
+        run: python3 scripts/sync_control_board.py --check

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 构建 skill/ 目录与 skill.zip。
 #
-# 单一源：根目录下的 SKILL.md、memory-playbook-guide.md、使用指南.md 是唯一真相；
-# skill/ 只是这三份文件的打包副本，禁止手工编辑，改了源文件就跑本脚本。
+# 单一源：根目录下的 SKILL.md、memory-playbook-guide.md、使用指南.md、CHANGELOG.md
+# 与随包发行的参考实现（scripts/sync_control_board.py、templates/*）是唯一真相；
+# skill/ 只是这些文件的打包副本，禁止手工编辑，改了源文件就跑本脚本。
 #
 # 打包用 python3 的 zipfile 而非 zip 命令：macOS 自带的 Info-ZIP 3.0 不写 UTF-8
 # 文件名标志，中文文件名（使用指南.md）在 Windows/第三方解压工具里会乱码。
@@ -15,7 +16,15 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SKILL_DIR="$ROOT/skill"
 ZIP="$ROOT/skill.zip"
-FILES=("SKILL.md" "memory-playbook-guide.md" "使用指南.md" "CHANGELOG.md")
+FILES=(
+  "SKILL.md"
+  "memory-playbook-guide.md"
+  "使用指南.md"
+  "CHANGELOG.md"
+  "scripts/sync_control_board.py"
+  "templates/pre-commit"
+  "templates/control-board-ci.yml"
+)
 
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
@@ -35,6 +44,7 @@ trap 'rm -rf "$STAGING"' EXIT
 mkdir -p "$STAGING/skill"
 
 for f in "${FILES[@]}"; do
+  mkdir -p "$STAGING/skill/$(dirname "$f")"
   cp -p "$ROOT/$f" "$STAGING/skill/$f"
 done
 

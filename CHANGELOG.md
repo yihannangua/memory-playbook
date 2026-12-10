@@ -10,12 +10,16 @@
 
 - 接入方式表新增 **DeepSeek Harness (DSH)**：DSH 会自动加载项目根到工作目录的 `AGENTS.md`（与 `CLAUDE.md` 兼容），从 Codex 等工具切过来读同一份 `AGENTS.md` 即可继承 vault，不需要迁移格式。
 - **§8.7 总控防漂移**：新增「单一事实源（L1）+ 生成视图（L2）+ 提交/CI 门禁（L3）」整改方案 —— `PROJECT-STATE` 标记块、`--apply` / `--check` 脚本契约、缺标记失败关闭、四个真实坑与两次必做演练；适用于「总控长期不更新」类项目。
+- **§8.7.11 参考实现**：随包发行 `scripts/sync_control_board.py`（`--init` / `--apply` / `--check`，零依赖）与 9 项测试（渲染、幂等、漂移、缺标记、标记残缺、重复标记、init、非法事实源、CRLF 保留）。
+- **提交/CI 模板**：`templates/pre-commit`（放 `.githooks/` + `core.hooksPath`，含 vault 不入库时的跳过处理）与 `templates/control-board-ci.yml`。
 
 ### 变更
 
 - README 与仓库简介改为更直白的表述（先说痛点与收益，再讲实现）；「它解决什么」补充对话越聊越飘、换 agent 断档、开发跑偏三类问题。
 - §8.4.7 改为「`project_state.py` 是唯一事实源，总控任务区由脚本生成」，去掉「摘要 + 机器状态两者都要做」的手工双写表述。
 - `00-总控.md` 模板为任务表加「二选一、不得并存」约束并指向 §8.7.3 生成块；`00-使用与更新指南.md` 收尾流程第 7 条、§九 检查清单、`SKILL.md` 触发条件与硬约束同步。
+- `scripts/build-skill.sh` 打包范围从 4 份文档扩展为 4 份文档 + 参考脚本 + 2 个模板，`skill/` 内开始出现 `scripts/` 与 `templates/` 子目录。
+- SKILL/README 的「纯文档型技能 / 纯文档规范」表述改为「以文档为主，另附可选参考脚本」，与实际内容一致。
 
 ## 2.2.0 — 2026-12-07
 

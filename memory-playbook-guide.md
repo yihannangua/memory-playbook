@@ -1250,6 +1250,8 @@ git add .obsidian-vault/00-总控.md                        # 把重建结果纳
 
 A 把"忘记更新"变成"提交时自动更新"；B 把"改坏结构"变成"提交被阻止"。
 
+可直接用随包模板 `templates/pre-commit`（已含「vault 不入库时跳过 `git add`」的处理）：放到 `.githooks/pre-commit`，`chmod +x`，再 `git config core.hooksPath .githooks`。钩子放进 `.githooks/` 而不是 `.git/hooks/`，是为了让钩子本身能进 Git、可审查、可同步。
+
 CI 再加一步 `--check`（只检查不改），兜底这些绕过路径：`git commit --no-verify`、新 clone 没装钩子、别的 agent/机器没跑钩子。
 
 **残余风险要写进项目文档，别宣称"根治"**：
@@ -1264,7 +1266,7 @@ CI 再加一步 `--check`（只检查不改），兜底这些绕过路径：`git
 
 1. **确认事实源**：任务是 JSON / YAML 还是数据库？没有就先把任务状态抽成机器可读文件（L1）。
 2. **改总控**：插入 BEGIN/END 标记，**删掉原来的手工任务表**（坑 1）。
-3. **写渲染脚本**：读事实源 → 生成块 → 只替换标记之间；提供 `--apply` / `--check`。
+3. **写渲染脚本**（或直接用随 skill 发行的 `scripts/sync_control_board.py`，见 §8.7.11）：读事实源 → 生成块 → 只替换标记之间；提供 `--apply` / `--check`。
 4. **写 3~4 个测试**：渲染、幂等、漂移检出、缺标记失败关闭。
 5. **接钩子**（apply + check）**与 CI**（check）。
 6. **演练两次并留存输出**（8.7.7），再宣布方案生效。
@@ -1296,6 +1298,64 @@ CI 再加一步 `--check`（只检查不改），兜底这些绕过路径：`git
 - `project_state.py`（§8.4）就是 L1 的事实源；本节把它的 `record` 数据渲染进总控，替代手工同步（§8.4.7 已相应改写）。
 - 生成块是**文件里的视图**，不是给用户的对话输出格式；向用户汇报仍按 §8.6 五段结构。
 - 没有 `project_state.py` 的项目，可以先用一个最小 JSON/YAML 事实源，同样套本节。
+
+#### 8.7.11 参考实现（随 skill 发行，可直接用）
+
+本仓库附带一份零依赖（Python 3 标准库）参考实现，免去每个项目从零写脚本；其中 `scripts/` 与 `templates/` 随 skill 包发行，`tests/` 留在仓库用于升级回归：
+
+| 文件 | 作用 |
+|---|---|
+| `scripts/sync_control_board.py` | `--init` / `--apply` / `--check` 三种模式 |
+| `tests/test_sync_control_board.py` | 9 项测试：渲染、幂等、漂移、缺标记、标记残缺、重复标记、init、非法事实源、CRLF 保留 |
+| `templates/pre-commit` | 提交钩子模板（apply → check → 按需 `git add`） |
+| `templates/control-board-ci.yml` | GitHub Actions 兜底模板 |
+
+事实源最小契约（JSON，默认 `.project-state/tasks.json`）：
+
+```json
+{
+  "tasks": [
+    {
+      "id": "TASK-A-001",
+      "title": "示例任务",
+      "state": "in_progress",
+      "acceptance": "待确认",
+      "phases": [
+        {"name": "设计", "state": "done"},
+        {"name": "实现", "state": "in_progress"}
+      ],
+      "next_step": "补测试",
+      "closed_at": "2026-12-10"
+    }
+  ]
+}
+```
+
+- `state` 取 §8.4.3 五态；`not_applicable` 归入「已关闭」计数；旧 `pending` 自动视同 `planned`。
+- 阶段 `state` 取 `pending / in_progress / done / blocked / not_applicable`；`completed` 视同 `done`。
+- `acceptance`、`next_step`、`closed_at`、`phases` 可省略；未知字段忽略；id 重复或枚举非法直接退出 1。
+- 事实源与总控路径用 `--source` / `--target` 指定；`--check` 永不写文件。
+
+接入步骤：
+
+```bash
+python3 scripts/sync_control_board.py --init     # 插标记（幂等；检测到手工表会告警）
+python3 scripts/sync_control_board.py --apply    # 生成
+python3 scripts/sync_control_board.py --check    # 断言；返回 0 再接钩子
+
+mkdir -p .githooks
+cp templates/pre-commit .githooks/pre-commit
+chmod +x .githooks/pre-commit
+git config core.hooksPath .githooks              # 每个 clone 执行一次
+
+cp templates/control-board-ci.yml .github/workflows/control-board.yml
+```
+
+边界说明：
+
+- `--init` 只负责把标记放进去，**不会替你删手工表**——工具判断不了哪张是旧视图；检测到「当前任务状态」小节或 `| 任务 |` 表会告警，仍需人工删除（坑 1）。
+- CI 只有在事实源随仓库提交时才读得到。事实源只在本机 git common-dir 时，CI 会因找不到文件而失败；这种项目应**不加 CI 的 `--check` 步骤**，只依赖提交钩子，并把这个例外写进变更日志。
+- 参考实现按 JSON 契约工作；项目事实源是 YAML/数据库时，写一个薄适配层输出同样的 JSON 即可，不要改脚本里的渲染逻辑。
 
 **实测效果（供参考，不作为承诺）**：任务可见性从 10/27（17 个从未出现）提升到 27/27；提交时自动重建 + 断言；结构被改坏时提交被阻止；CI 门禁可发现绕过钩子的情况。
 
