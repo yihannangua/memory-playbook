@@ -1,12 +1,15 @@
 name: Mirror to Gitee
 
 # GitHub 是主仓：推送分支/标签或发布 Release 时，自动镜像到 Gitee。
+# 每天定时再跑一次，兜底同步 Release 发布后补传的附件。
 # 需要的仓库 Secret：GITEE_USERNAME（Gitee 用户名/命名空间）、GITEE_TOKEN（私人令牌，
 # 需 projects 权限）、GITEE_REPO（可选，默认 memory-playbook）。
 on:
   push:
   release:
     types: [published, edited, prereleased, released]
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -68,7 +71,7 @@ jobs:
 
   mirror-releases:
     needs: mirror-code
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
