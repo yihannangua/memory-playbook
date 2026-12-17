@@ -10,6 +10,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -204,6 +205,94 @@ class BoardTestCase(unittest.TestCase):
         self.assertEqual(self.run_cli("--apply")[0], 0)
         self.assertEqual(self.target.read_bytes(), first)
         self.assertIn(b"\xe6\x89\x8b\xe5\x86\x99", self.target.read_bytes())  # 「手写」仍在
+
+    # 10. project_state.py 的发布快照：acceptance 是 fact 对象，且含新增状态
+    def test_project_state_snapshot_acceptance_object_and_states(self) -> None:
+        self.target_with_block()
+        registry = {
+            "schema": "project_status_v1",
+            "schema_version": 1,
+            "revision": 3,
+            "updated_at_utc": "2026-12-17T00:00:00Z",
+            "claims": {},
+            "tasks": [
+                {
+                    "id": "TASK-A-001",
+                    "title": "进行中任务",
+                    "state": "in_progress",
+                    "acceptance": {"status": "in_progress"},
+                    "phases": [
+                        {"name": "设计", "state": "done"},
+                        {"name": "实现", "state": "in_progress"},
+                    ],
+                },
+                {
+                    "id": "TASK-B-001",
+                    "title": "待同步任务",
+                    "state": "pending_sync",
+                    "acceptance": {"status": "unknown"},
+                    "phases": [{"name": "实现", "state": "done"}],
+                },
+                {
+                    "id": "TASK-C-001",
+                    "title": "已完成任务",
+                    "state": "closed",
+                    "acceptance": {"status": "passed"},
+                    "closed_at": "2026-12-10",
+                    "phases": [{"name": "实现", "state": "done"}],
+                },
+                {
+                    "id": "TASK-C-002",
+                    "title": "已取代任务",
+                    "state": "superseded",
+                    "acceptance": {"status": "not_applicable"},
+                    "closed_at": "2026-12-09",
+                },
+            ],
+            "audit": [],
+        }
+        self.source.write_text(
+            json.dumps(registry, ensure_ascii=False), encoding="utf-8"
+        )
+        code, _, err = self.run_cli("--apply")
+        self.assertEqual(code, 0, err)
+        text = self.target.read_text(encoding="utf-8")
+        self.assertIn("共 4 个任务：未关闭 2，已关闭 2", text)
+        self.assertIn("📝 待同步", text)
+        self.assertIn("➖ 已取代", text)
+        self.assertIn("通过", text)
+        self.assertIn("1/2", text)
+        # 任务标题照常输出
+        self.assertIn("待同步任务", text)
+
+    # 11. 默认事实源优先 .project-state/project_status.json，缺失时回退 tasks.json
+    def test_default_source_prefers_project_state_snapshot(self) -> None:
+        self.source = self.dir / ".project-state" / "project_status.json"
+        self.write_source(tasks_fixture())
+        self.target_with_block()
+        old_cwd = os.getcwd()
+        try:
+            os.chdir(self.dir)
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = scb.main(["--apply"])
+        finally:
+            os.chdir(old_cwd)
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertIn("共 5 个任务：未关闭 2，已关闭 3", self.target.read_text(encoding="utf-8"))
+
+        self.source = self.dir / ".project-state" / "tasks.json"
+        self.write_source(tasks_fixture()[:1])
+        (self.dir / ".project-state" / "project_status.json").unlink()
+        try:
+            os.chdir(self.dir)
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = scb.main(["--apply"])
+        finally:
+            os.chdir(old_cwd)
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertIn("共 1 个任务：未关闭 1，已关闭 0", self.target.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

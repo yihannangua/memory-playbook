@@ -4,6 +4,28 @@
 
 升级约定：**新增可直接补；变更先看 diff；⚠ 标记的需人工确认后再改，尤其是影响已有历史记录的改动。**
 
+## 2.4.0 — 2026-12-17
+
+### 新增
+
+- **§8.4 多对话项目状态总控上游化**：随包发行零依赖参考实现 `scripts/project_state.py`（`init` / `validate` / `show` / `add` / `claim` / `record` / `release` / `publish`）与 `tests/test_project_state.py`（21 项）。权威状态存 Git common-dir（linked worktree 共享、不同 clone 不共享）；`flock` + 原子替换；任务登记、认领租约与 token、修订号乐观锁、`document_sync` 文档 SHA-256 基线、`phases`、`code_context` 实际 git 状态核对、关闭门禁、规则 A/B 一并落地。
+- **规则 A/B**：`acceptance=passed` 但任务未 `closed`、`state=planned` 但已有 `done/in_progress` 阶段，均在校验与写入时拒绝。
+- **去项目化配置**：`.project-state.json` 可配 `schema` / `schema_version` / `task_id_pattern` / `deployment_envs` / `components`，默认 schema 为通用名 `project_status_v1`；不再在脚本里写死项目 schema、部署环境、组件或任务 ID 正则。
+- **发布快照**：`publish` 导出 `.project-state/project_status.json`（`claims` 清空、不含 token），供 §8.7 生成视图与 CI 读取。
+- **新增 reference**：`references/project-state.md`（协议、schema、命令、校验、接入、迁移）与 `references/project-state-output-format.md`（六段输出规范、图标、自检）。
+- **新增模板**：`templates/AGENTS.project-state.md`（协议 + 任务收尾第 5 步 + 优先阅读条目）与 `templates/pre-commit-project-state`（可选：提交前 `validate`）。
+- **legacy schema 迁移回归**：`test_legacy_schema_migration_preserves_registry` 用旧 schema 名 + 配置映射读取既有数据，验证 `validate/show/claim/record` 后历史字段与修订仍在。
+
+### 变更
+
+- ⚠ **§8.4 状态词表与字段/命令升级**：新增 `pending_sync` / `superseded`，保留旧 `not_applicable` 兼容；参考实现的字段为 `id` / `affected_docs` / `code_context` / facts 等，文档同步改为 `record --data '{"document_sync": [...]}'`，不再有独立的 `document_sync` / `close` / `not_applicable` 子命令。按旧版 guide 草案自建过脚本的项目，升级前先备份注册表、按 `references/project-state.md` §11 做字段/命令映射，不要把两份实现并存。
+- `record` 字段白名单加入 `phases`（整体替换）；`code_context` 写入时若提供必须与实际 `branch/head/worktree/dirty_paths` 一致。
+- §8.4 说明改写为「摘要 + 指向 `references/project-state.md`」；完整协议迁移到 reference；§8.6 输出规范迁移到 `references/project-state-output-format.md`，固定结构从五段改为六段（汇总新增阻塞分类，进行中/阻塞/待处理在前）。
+- `scripts/sync_control_board.py` 默认事实源优先读 `.project-state/project_status.json`（找不到回退 `.project-state/tasks.json`）；支持 `acceptance` fact 对象与 `pending_sync` / `superseded` 状态；测试从 9 项增至 11 项。
+- §8.7.11、§九 检查清单、`SKILL.md`、`README.md`、`使用指南.md` 同步：列出新增脚本/reference/模板与接入步骤；`00-总控.md` 模板状态列扩展。
+- `scripts/build-skill.sh` 打包范围扩展为 4 份文档 + `references/` 2 篇 + `scripts/` 2 个 + `templates/` 4 个。
+- `templates/control-board-ci.yml` 注释说明改用 `publish` 快照作为 CI 事实源。
+
 ## 2.3.0 — 2026-12-10
 
 ### 新增

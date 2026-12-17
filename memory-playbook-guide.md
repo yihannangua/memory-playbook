@@ -8,7 +8,7 @@
 >
 > 适配 Claude Code / Codex / Cursor / Copilot / Windsurf / Aider / 通用 agent。
 >
-> **v2 迭代说明**：本版基于 5 个实战项目的回收（匿名记为项目 A–E）统一迭代 —— ① 新增「Git 版本管理要求」（含 vault 是否入库的两种策略与完整分支/提交/回滚纪律）；② 新增「进度总控」（`00-总控.md` 跨对话任务总控，源自实战项目）；③ 统一回收各项目的使用规范（验证结果、状态分层、防臆造、范围纪律、源文档核对等）；④ 补齐「缺项即停止」（§六）与「发布证据链字段」（§8.5）两节，其余回收项按「通用/项目私有」分流标注；⑤ 新增「总控查询输出格式规范」（§8.6，五段结构 + phases 全量 + 强制自检），并把任务状态词表统一为五态；⑥ 新增「总控防漂移」（§8.7：单一事实源 + 生成视图 + 提交/CI 门禁，含四个坑与两次演练）。
+> **v2 迭代说明**：本版基于 5 个实战项目的回收（匿名记为项目 A–E）统一迭代 —— ① 新增「Git 版本管理要求」（含 vault 是否入库的两种策略与完整分支/提交/回滚纪律）；② 新增「进度总控」（`00-总控.md` 跨对话任务总控，源自实战项目）；③ 统一回收各项目的使用规范（验证结果、状态分层、防臆造、范围纪律、源文档核对等）；④ 补齐「缺项即停止」（§六）与「发布证据链字段」（§8.5）两节，其余回收项按「通用/项目私有」分流标注；⑤ 新增「总控查询输出格式规范」（§8.6；2.4 起扩展为六段结构 + phases 全量 + 强制自检），并统一任务状态词表（2.4 起扩展状态，见 §8.4.3）；⑥ 新增「总控防漂移」（§8.7：单一事实源 + 生成视图 + 提交/CI 门禁，含四个坑与两次演练）。
 
 ---
 
@@ -202,10 +202,10 @@ updated: {{DATE}}
 
 ## 固定动作（每个任务必做）
 
-1. 开工前：读本页 + [[10-规划/当前状态]]；发现重叠先认领再开工。
+1. 开工前：读本页 + [[10-规划/当前状态]]；多对话项目运行 `project_state.py show`；发现重叠先认领再开工。
 2. 收尾时：把本次结论写进「最近完成」（含数字、证据路径、遗留项）。
 3. 未更新本页就结束任务，视为未收尾。
-4. 向用户汇报总控时，按 [[00-总控]] 五段输出格式（guide §8.6）：先汇总后明细、「进行中」在前、有子阶段的全量列出、未知标 `?`、不贴 JSON。
+4. 向用户汇报总控时，按 §8.6 / `references/project-state-output-format.md` 六段结构：先汇总后明细、「进行中/阻塞/待处理」在前、有子阶段的全量列出、未知标 `?`、不贴 JSON。
 
 ## 当前任务状态（谁在做什么）
 
@@ -213,7 +213,7 @@ updated: {{DATE}}
 
 | 任务 | 负责会话/执行者 | 状态 | 依据(commit/release) | 证据 | 阻塞 | 下一步 | 更新时间 |
 |------|----------------|------|---------------------|------|------|--------|---------|
-| {{TASK}} | {{OWNER}} | 📋待处理/🔄进行中/⏳待确认/✅已完成/⛔受阻 | {{COMMIT}} | {{EVIDENCE_PATH}} | {{BLOCKER}} | {{NEXT}} | {{DATE}} |
+| {{TASK}} | {{OWNER}} | 📋待处理/🔄进行中/⏳待确认/⛔受阻/📝待同步/✅已完成/➖已取代 | {{COMMIT}} | {{EVIDENCE_PATH}} | {{BLOCKER}} | {{NEXT}} | {{DATE}} |
 
 ## 最近完成（倒序）
 
@@ -232,7 +232,7 @@ updated: {{DATE}}
 
 > 【v2】状态分层纪律（源自实战项目）：每条任务/状态必须区分「**已编码 / 已测试 / 已合并 / 已部署 / 当前健康 / 长期验收通过**」，不得压成一个笼统的「完成」；未核验或来源冲突显式标注，不按文档日期较新自动判真。
 
-> 【v2】可选升级：重度多对话并发项目，可用一个机器可读状态协议（如 `scripts/project_state.py`：`claim` 认领 / `record` 更新 + token 与修订号乐观并发控制 / `document_sync` 登记改动文档 / `phases` 结构化阶段字段），把本页「当前任务状态」变成可脚本核验的事实。普通项目用上表 Markdown 即可，不必引入脚本。
+> 【v2】可选升级：重度多对话并发项目，用随 skill 发行的 `scripts/project_state.py`（§8.4、`references/project-state.md`：`claim` 认领 / `record` 更新 + token 与修订号乐观并发控制 / `document_sync` 文档基线 / `phases` 结构化阶段字段），把本页「当前任务状态」变成可脚本核验的事实。普通项目用上表 Markdown 即可，不必引入脚本。
 
 > 【v2】一旦引入机器事实源，**不要同时手写上面这张表**：任务区改为 §8.7.3 的 `PROJECT-STATE` 标记块，由脚本渲染，并删除手工表（坑 1：第二事实源）。
 
@@ -875,78 +875,85 @@ git worktree list                        # worktree 治理
 - 未核验或来源冲突显式标注；不按文档日期较新自动判真，历史证据不等于当前服务状态。
 - 「文件就绪」≠「人工确认通过」，是两个状态。
 
-### 8.4 机器可读状态协议（完整实现说明，可选）
+### 8.4 机器可读状态协议（同一仓库多对话并行时推荐）
 
-> 仅当「多个 AI 对话会并行写同一仓库」时引入；普通项目用 §三的 Markdown 总控即可。
-> 本说明按实战项目已公开的规则整理，供照着实现一个 `scripts/project_state.py`。实现时文件格式（建议 JSON）与命令参数可自行定，但下面这些语义需保持一致。
+> 仅当「多个 AI 对话会在同一台机器、同一个仓库并行写」时引入；单人或单对话的项目用 §三的 Markdown 总控即可。
+> 完整协议、schema、CLI、校验规则与迁移步骤见 `references/project-state.md`；随包附零依赖参考实现 `scripts/project_state.py` 与 `tests/test_project_state.py`。
+
+**核心一句话**：开工先 `show`，动手先 `claim`，更新带 token + expected revision，收尾按门禁 `record` 关闭。
 
 #### 8.4.1 解决什么问题
 
-多对话并发写仓库时，Markdown 无锁、后写覆盖先写。此协议用「任务登记 + token + 修订号」做乐观并发控制：谁开工先认领，改完带修订号更新，发现别人已改则报冲突、先读最新再合并。
+Markdown 无锁，多个对话同时写会互相覆盖。此协议用「任务登记 + 认领租约 + 乐观锁修订号」把并发写变成明确冲突，并用 `affected_docs` 基线、`phases` 与关闭门禁防止「做完了但状态没变」。
 
-#### 8.4.2 存储位置
+#### 8.4.2 存储位置与范围
 
-权威状态存本机 Git common-dir（`git rev-parse --git-common-dir` 下），多 worktree / 多对话共享同一份，不随单次提交漂移。
+- 权威状态：`<git-common-dir>/project-state-coordinator/project_status.json`（同仓库 linked worktree 共享；**不同 clone / 不同机器不共享**）。
+- 锁：同目录 `state.lock`（`flock` 串行）；写入用临时文件 + 原子替换。
+- 快照：`publish` 导出到 `<repo>/.project-state/project_status.json`，`claims` 置空、不含 token；供 §8.7 生成视图与 CI 使用。
+- 项目配置：可选 `<repo>/.project-state.json`，可配 `schema` / `schema_version` / `task_id_pattern` / `deployment_envs` / `components`。默认 `schema=project_status_v1`；换项目只改配置，不改脚本（去项目化出口）。
 
-#### 8.4.3 任务记录字段
+#### 8.4.3 任务记录字段（摘要）
 
-每条任务至少包含：
+完整 schema 见 reference。主要字段：
 
 | 字段 | 含义 |
 |------|------|
-| `task_id` | 任务编号（如 `T001`；发布记录用 `REL-<日期>`，两地对称） |
-| `phase` | 所属阶段（**不可改**，不在 record 白名单） |
-| `state` | `closed / in_progress / awaiting_confirmation / planned / blocked`（输出格式见 §8.6；旧实现的 `pending` 视同 `planned`） |
-| `owner` | 负责会话 / 执行者 |
-| `scope` | 范围（做什么） |
-| `worktree` / `branch` | 工作目录与分支 |
-| `base_commit` / `release` | 依据的提交或 release |
-| `blocker` | 阻塞项 |
-| `next_step` | 下一步 |
-| `implementation` / `tests` / `merge` / `deployments` / `runtime` / `acceptance` | 各环节实际状态 |
-| `evidence` | 证据路径 |
-| `document_sync` | 本任务改动过的源文档清单 |
-| `code_context` | 如 `code_context.head`（是否已过期） |
-| `authorization_boundary` | 授权边界（不授权什么） |
-| `phases` | 子任务：`[{name, state, note?}]`，`state ∈ pending/in_progress/done/blocked/not_applicable`；`record` 时整体替换 |
-| `token` | 认领时签发，`record`/`close` 需携带 |
-| `revision` | 每次 `record` +1 |
-| `updated_at` | 更新时间 |
+| `id` / `title` / `phase` / `scope` | 任务编号、标题、所属阶段、范围；`phase` 不在 record 白名单 |
+| `state` | `planned / in_progress / blocked / awaiting_confirmation / pending_sync / closed / superseded`（另兼容旧值 `not_applicable`） |
+| `revision` | 任务修订号，`record` 成功后 +1；`claim` / `release` 不改它 |
+| `blocker` / `next_step` | 阻塞项与下一步 |
+| `implementation` / `tests` / `merge` / `runtime` / `acceptance` | fact 对象：`status` + `evidence` + `observed_at_utc`；`passed/failed` 必须有证据与时间 |
+| `deployments` | 环境 → 组件 → fact；环境/组件名可配置，未配置时为自由 key |
+| `affected_docs[]` | 必需文档、同步状态与 SHA-256 基线；`updated` 必须相对基线真的变化，`not_applicable` 必须写 reason |
+| `code_context` | `branch / head / worktree / dirty_paths`；写入时若提供必须与实际 git 状态一致 |
+| `phases[]` | `{name, state, note?}`，`state ∈ pending/in_progress/done/blocked/not_applicable`；`record` 整体替换 |
+| `evidence[]` / `history[]` | 证据数组与修改历史 |
 
-`record` 可改字段白名单：`state / blocker / next_step / implementation / tests / merge / deployments / runtime / acceptance / evidence / document_sync / code_context`（`phase` 不可改）。
+`record` 可改字段白名单：`state / blocker / next_step / implementation / tests / merge / deployments / runtime / acceptance / evidence / document_sync / code_context / phases`；未知字段拒绝。
 
 #### 8.4.4 CLI 命令
 
 ```bash
-python project_state.py show                       # 全量查看（不只看自己那条），开工必做
-python project_state.py claim <task_id>            # 认领，返回 token 与 revision
-python project_state.py record <task_id> \
-  --token <token> --expected-task-revision <n> \
-  --field value ...                                 # 更新白名单字段
-python project_state.py document_sync <task_id> --docs path1 path2
-python project_state.py close <task_id> --token <token> --expected-task-revision <n>
-python project_state.py not_applicable <task_id> --token <token> --reason "..."
-python project_state.py publish                    # 导出不含 token 的快照
+python3 scripts/project_state.py init
+python3 scripts/project_state.py validate
+python3 scripts/project_state.py show [--task-id ID]
+python3 scripts/project_state.py add --data <JSON> --actor A
+python3 scripts/project_state.py claim --task-id ID --expected-task-revision K --actor A
+python3 scripts/project_state.py record --task-id ID --token T \
+  --expected-task-revision K --data <JSON> --actor A
+python3 scripts/project_state.py release --task-id ID --token T --actor A
+python3 scripts/project_state.py publish
 ```
+
+- 全局 `--repo`（默认 cwd）、`--config`、`--actor`（可用环境变量 `PROJECT_STATE_ACTOR`）；放在子命令前后均可。
+- `init` 拒绝覆盖已有注册表；已有数据不要重跑。`claim` 必须带 `expected-task-revision`，TTL 默认 30 分钟（1–1440）；活跃租约拒绝，过期可接管且旧 token 失效。
+- `record` 必须带 token、actor、worktree、expected revision；成功时延租 30 分钟、任务 `revision` +1；进入终态自动释放认领。
+- `show` 输出含 token 的权威状态 JSON（仅本机）；对外分享用 `publish` 快照。
+- 文档同步用 `record --data '{"document_sync": [...]}'`，只能更新 `affected_docs` 中已有路径；路径拒绝绝对路径、`..` 和符号链接。
 
 #### 8.4.5 使用流程（每个任务）
 
-1. **开工**：`show` 看现有任务避免重叠 → `claim` 认领，记下 `token` 与修订号。
-2. **更新**：改字段用 `record`，必须带 `token` + `expected-task-revision`；本任务改过的原文文档在 `document_sync` 登记。
-3. **收尾**：必需文档未同步不能 `closed`；`not_applicable` 须写理由。
-4. **冲突处理**：`claim`/`record` 报「修订冲突」或「token 无效」= 另一对话已更新，先读最新状态再合并，不覆盖。
+1. **开工**：`show` 全量看现有任务 → 有重叠先核对 → `claim` 记下 token 与 revision。
+2. **更新**：`record` 带 token + expected revision；改过的源文档进 `document_sync`；阶段变化用 `phases` 整体替换。
+3. **收尾**：必需文档不能 pending、验收必须 passed/not_applicable、phases 必须全 done/not_applicable，三者满足才能 `closed`。
+4. **冲突**：报修订冲突 / token 无效 / worktree 不匹配 = 另一对话已更新或占用；先 `show` 读最新再合并，不覆盖。
+5. **规则 A/B**：`acceptance=passed` 必须同时 `state=closed`；`state=planned` 不得有 done/in_progress 阶段。违规写入被拒绝。
+6. **核验**：收尾运行 `validate` 退出 0；`publish` 刷新快照。
 
 #### 8.4.6 状态分层（不可压成"完成"）
 
-`state=closed` 前，`implementation/tests/merge/deployments/runtime/acceptance` 各环节必须写清实际层级；`已编码 / 已测试 / 已合并 / 已部署 / 当前健康 / 长期验收通过` 不得压成一个「完成」。未核验或来源冲突显式标注。
+`state=closed` 前，`implementation/tests/merge/deployments/runtime/acceptance` 各环节必须写清实际层级；「已编码 / 已测试 / 已合并 / 已部署 / 当前健康 / 长期验收通过」不得压成一个「完成」。未核验或来源冲突显式标注。
 
 #### 8.4.7 与 `00-总控.md` 的关系
 
-- `project_state.py` 是机器可读的**唯一事实源**；`00-总控.md` 里的任务区是它的生成视图（§8.7），**不再手写第二份任务表**。
-- 收尾动作：按协议 `record` + `document_sync` 关闭登记；「最近完成」这类叙述性内容仍手写，但任务状态不再手抄。
-- `publish` 只导出不含 token 的快照，供人查阅/归档，不含并发凭证。
-- 向用户汇报时不要贴 JSON：按 §8.6「总控查询输出格式」五段结构输出（先汇总后明细、进行中优先、phases 全量）。
+- `project_state.py` 是机器可读的**唯一事实源**；`00-总控.md` 的任务区是 `publish` 快照经 §8.7 渲染的生成视图，**不再手写第二份任务表**。
+- 收尾动作：按协议 `record`（含 `document_sync`）关闭登记；「最近完成」这类叙述性内容仍手写，但任务状态不再手抄。
+- `publish` 快照不含 token，供人查阅/归档/CI 渲染；权威注册表不要提交。
+- 向用户汇报时不要贴 JSON：按 §8.6 / `references/project-state-output-format.md` 的六段结构输出。
 - §8.4 管并发写入不互相覆盖；§8.7 管视图不漂移。两者是同一套机制的两个面，必须同批落地。
+
+> 接入/迁移：把脚本复制到项目、按需写 `.project-state.json`、`init`、`validate`，把 `templates/AGENTS.project-state.md` 贴进 AGENTS.md，可选装 `templates/pre-commit-project-state`。已有数据迁移时**不重跑 init**，用配置兼容旧 schema，详见 `references/project-state.md` §9/§11。
 
 ### 8.5 发布证据链字段（可选，有部署/交付动作的项目建议加）
 
@@ -974,166 +981,14 @@ python project_state.py publish                    # 导出不含 token 的快�
 
 适用于使用「任务登记工具」（如 `scripts/project_state.py`，§8.4）的项目。当用户请求「输出总控 / 看总控 / 项目状态 / 有哪些任务在进行」时，必须按本规范输出。
 
-> 这条规范解决的是「有数据但看不懂」：注册表里 `phases` 齐全，输出却退化成一行 `✅ ID | closed | 标题`，用户无法判断做到哪一步。规范的核心就一句：**`phases` 一旦存在，必须完整展示。**
+> 完整规范（字段契约、正反例、移植说明）见 `references/project-state-output-format.md`；以下是不可违反的硬约束摘要。
 
-#### 一、核心原则
-
-1. **先汇总，后明细**：第一句话给出总数与分布，再展开。
-2. **进行中优先**：用户最关心"现在在推进什么"，必须排在最前。
-3. **阶段不可省**：任务只要有 `phases`，就必须逐条列出，不能只留标题。
-4. **未知即标未知**：缺字段写 `?`，不得省略、不得猜测、不得编造。
-5. **不输出原始 JSON**：除非用户明确要求"原文 / raw / json"。
-
-#### 二、固定输出结构（五段）
-
-```
-① 头部：总控 revision + 任务总数
-② 汇总：X 已完成 / Y 进行中 / Z 待处理
-③ 进行中任务（含全部 phases）
-④ 待处理任务（含既有 phases）
-⑤ 已完成任务（精简表格，phases 仅在含未完成项或用户要求时展开）
-```
-
-顺序不能颠倒。已完成任务就是多，放最后可折叠为表格。
-
-#### 三、任务条目格式
-
-进行中与待处理任务必须逐条展开，格式：
-
-```
-<图标> <ID>｜<标题>
-
-✔ 阶段A
-✔ 阶段B
-⏳ 阶段C
-```
-
-已完成任务用表格：
-
-```
-| 编号 | 任务 | 阶段进度 |
-|---|---|---|
-| TASK-C-001 | 示例任务一 | 2/2 完成 |
-```
-
-**规则**：
-
-- `phases` 存在即全量列出，一条不漏。
-- 阶段为空的任务不写阶段块，不写"（无阶段）"这类噪音。
-- `next_step` 仅在含实质动作时输出；"已完成"这类空话不写。
-
-#### 四、符号约定
-
-任务状态：
-
-| 状态 | 图标 | 中文 |
-|---|---|---|
-| `closed` | ✅ | 已完成 |
-| `in_progress` | 🔄 | 进行中 |
-| `awaiting_confirmation` | ⏳ | 待确认 |
-| `planned` | 📋 | 待处理 |
-| `blocked` | ⛔ | 受阻 |
-
-阶段状态：
-
-| 状态 | 图标 |
-|---|---|
-| `done` | ✔ |
-| `in_progress` | 🔄 |
-| `pending` | ⏳ |
-| `blocked` | ⛔ |
-| `not_applicable` | ➖ |
-
-#### 五、禁止事项
-
-- ❌ 只给「状态 + 标题」，丢掉 phases。（这是最常见的退化）
-- ❌ 把已完成任务排在进行中任务之前。
-- ❌ 把多个任务的阶段合并成一段散文描述。
-- ❌ 未知字段直接不写；必须显式标 `?`。
-- ❌ 从 `next_step` 自由文本里推测阶段，再当成正式 phases。
-- ❌ 输出整段注册表 JSON 充当"总控内容"。
-- ❌ 未经核对就宣称某任务"全部完成"。
-
-#### 六、输出后的强制自检
-
-每次输出完，必须检查并显式提示以下三类问题：
-
-1. **同一事实多处矛盾**
-   例：任务 A 的阶段标 `pending`，另一任务 B 声明该事项已完成。
-   → 指出冲突，请用户决定以哪个为准。
-2. **closed 任务仍挂未完成阶段**
-   → 提示：要么标 `not_applicable` 并写原因，要么拆成新任务。
-3. **长期停滞的 in_progress**
-   → 提示该任务 `updated_at_utc` 距今天数，供用户判断是否废弃。
-
-没有问题时不必硬写一段"无异常"。
-
-#### 七、正例
-
-```
-总控 revision 157 | 任务数 23
-
-## 🔄 进行中（2 个）
-
-TASK-A-001｜示例研究任务：统计与逐笔核对
-✔ 规则澄清与确认
-✔ 样本统计与对照
-✔ 逐条清单核对
-⏳ 阶段四：过滤条件滚动验证
-
-TASK-B-001｜示例治理任务：超时与重试
-✔ S1-a 异常路径核实
-✔ S1-b 状态排序修复
-⏳ S2 分段计时（需用户批准）
-
-## 📋 待处理（1 个）
-
-TASK-B-002｜示例排查任务：状态缺口取证
-✔ 补充证据（只读）
-⏳ 运行期样本取证（需用户批准）
-```
-
-#### 八、反例
-
-```
-✅ TASK-C-001 | closed | 示例任务一
-✅ TASK-C-002 | closed | 示例任务二
-```
-
-问题：只给状态和标题，看不到任何阶段进度，用户无法判断"做到哪一步了"。这正是本规范要消除的退化。
-
-#### 九、移植到其他项目
-
-替换三处即可：
-
-1. **查询命令**：`project_state.py show` → 该项目等价入口
-2. **字段名映射**：
-
-   | 本规范 | 含义 | 常见别名 |
-   |---|---|---|
-   | `id` | 任务编号 | key / task_id / slug |
-   | `title` | 标题 | name / summary |
-   | `state` | 任务状态 | status |
-   | `phases[].name` | 阶段名 | steps / subtasks |
-   | `phases[].state` | 阶段状态 | done / completed 布尔 |
-
-3. **状态词表**：若项目用 `todo/doing/done`，映射到 `planned/in_progress/closed` 并保持图标一致。
-
-#### 十、最小字段契约
-
-任何项目只要提供以下字段，即可套用本规范：
-
-```
-id          string   必填   稳定任务编号
-title       string   必填   一句话说明
-state       enum     必填   closed|in_progress|awaiting_confirmation|planned|blocked
-phases      array    可选   [{name, state, note?}]
-next_step   string   可选   仅在有实质动作时展示
-```
-
-`phases` 是可选项，但**一旦存在就必须完整展示**——这是本规范的核心要求。
-
-> 词表统一：本规范的任务五态即 §8.4.3 的 `state` 取值；旧实现的 `pending` 视同 `planned`；`not_applicable`（明确不适用）保留为收尾状态，在输出里单列「➖ 不适用」一节或并入已完成表格末尾，不与五态混用。阶段五态见 §8.4.3 `phases` 字段，与本规范完全一致。
+- **固定六段**：① 头部（总控 revision + 任务总数）② 汇总（X 已完成 / Y 进行中 / Z 阻塞 / W 待处理）③ 进行中（逐条展开、含全部 phases）④ 阻塞 / 待处理（逐条展开、含已有 phases）⑤ 已完成（紧凑表格，含状态与阶段进度）⑥ 自检提示。
+- **归类**：已完成 = `closed / superseded / not_applicable`；进行中 = `in_progress / pending_sync`；阻塞 = `blocked`；待处理 = `planned / awaiting_confirmation`。
+- **图标**：任务 `closed` ✅ / `in_progress` 🔄 / `awaiting_confirmation` ⏳ / `planned` 📋 / `blocked` ⛔；扩展 `pending_sync` 📝 / `superseded` ➖；阶段 `done` ✔ / `in_progress` 🔄 / `pending` ⏳ / `blocked` ⛔ / `not_applicable` ➖。
+- **阶段不可省**：进行中/阻塞/待处理任务只要有 `phases` 就必须逐条列出；已完成任务表格至少给出阶段进度。禁止只给「状态 + 标题」。
+- **未知标 `?`**；不输出原始 JSON（除非用户明确要求「原文 / raw / json」）。
+- **输出后自检五类**：跨任务事实矛盾；closed 仍挂未完成阶段；长期停滞的 in_progress（距上次更新天数）；`acceptance=passed` 但 state 不是 closed；`state=planned` 但已有阶段开工。
 
 ### 8.7 总控防漂移：单一事实源 + 生成视图 + 门禁
 
@@ -1295,22 +1150,30 @@ CI 再加一步 `--check`（只检查不改），兜底这些绕过路径：`git
 
 #### 8.7.10 与 §8.4 / §8.6 的关系
 
-- `project_state.py`（§8.4）就是 L1 的事实源；本节把它的 `record` 数据渲染进总控，替代手工同步（§8.4.7 已相应改写）。
-- 生成块是**文件里的视图**，不是给用户的对话输出格式；向用户汇报仍按 §8.6 五段结构。
+- `project_state.py`（§8.4）就是 L1 的事实源；它的 `publish` 快照 `.project-state/project_status.json` 喂给 `sync_control_board.py`（默认优先读它，找不到再回退 `.project-state/tasks.json`），替代手工同步。
+- 生成块是**文件里的视图**，不是给用户的对话输出格式；向用户汇报仍按 §8.6 / `references/project-state-output-format.md` 六段结构。
 - 没有 `project_state.py` 的项目，可以先用一个最小 JSON/YAML 事实源，同样套本节。
 
 #### 8.7.11 参考实现（随 skill 发行，可直接用）
 
-本仓库附带一份零依赖（Python 3 标准库）参考实现，免去每个项目从零写脚本；其中 `scripts/` 与 `templates/` 随 skill 包发行，`tests/` 留在仓库用于升级回归：
+本仓库附带零依赖（Python 3 标准库）参考实现，免去每个项目从零写脚本；其中 `scripts/`、`references/` 与 `templates/` 随 skill 包发行，`tests/` 留在仓库用于升级回归：
 
 | 文件 | 作用 |
 |---|---|
-| `scripts/sync_control_board.py` | `--init` / `--apply` / `--check` 三种模式 |
-| `tests/test_sync_control_board.py` | 9 项测试：渲染、幂等、漂移、缺标记、标记残缺、重复标记、init、非法事实源、CRLF 保留 |
+| `scripts/project_state.py` | L1 状态总控：`init` / `validate` / `show` / `add` / `claim` / `record` / `release` / `publish`（§8.4） |
+| `tests/test_project_state.py` | 21 项测试：worktree 共享、并发认领、过期接管、修订/actor/token/worktree、document_sync、路径安全、关闭门禁、规则 A/B、phases、快照去 token、配置通用化、legacy schema 迁移 |
+| `scripts/sync_control_board.py` | L2 生成视图：`--init` / `--apply` / `--check`；默认读 `.project-state/project_status.json`，回退 `.project-state/tasks.json` |
+| `tests/test_sync_control_board.py` | 11 项测试：渲染、幂等、漂移、缺标记、标记残缺、重复标记、init、非法事实源、CRLF 保留、project_state 快照字段、默认事实源优先/回退 |
 | `templates/pre-commit` | 提交钩子模板（apply → check → 按需 `git add`） |
+| `templates/pre-commit-project-state` | 可选：提交前跑 `project_state.py validate` |
 | `templates/control-board-ci.yml` | GitHub Actions 兜底模板 |
+| `templates/AGENTS.project-state.md` | AGENTS.md 协议片段（协议 + 任务收尾第 5 步 + 优先阅读） |
+| `references/project-state.md`、`references/project-state-output-format.md` | §8.4 协议完整说明与 §8.6 输出规范 |
 
-事实源最小契约（JSON，默认 `.project-state/tasks.json`）：
+事实源最小契约（JSON）：
+
+- **有 `project_state.py` 的项目**：运行 `publish`，产物 `.project-state/project_status.json` 就是 registry 形状的快照（`claims` 已清空、不含 token、`tasks[].acceptance` 是 fact 对象）。`sync_control_board.py` 可直接读；若要 CI 检查，把这份快照纳入版本库。
+- **无 `project_state.py` 的项目**：可沿用旧的最小格式 `.project-state/tasks.json`：
 
 ```json
 {
@@ -1331,10 +1194,11 @@ CI 再加一步 `--check`（只检查不改），兜底这些绕过路径：`git
 }
 ```
 
-- `state` 取 §8.4.3 五态；`not_applicable` 归入「已关闭」计数；旧 `pending` 自动视同 `planned`。
+- `state` 取 §8.4.3 的新词表（含 `pending_sync` / `superseded`）；`not_applicable` 归入「已关闭」计数；旧 `pending` 自动视同 `planned`。
+- `acceptance` 可以是字符串，也可以是 `{status: ...}` fact 对象（显示为中文标签；缺省/未知显示 `?`）。
 - 阶段 `state` 取 `pending / in_progress / done / blocked / not_applicable`；`completed` 视同 `done`。
 - `acceptance`、`next_step`、`closed_at`、`phases` 可省略；未知字段忽略；id 重复或枚举非法直接退出 1。
-- 事实源与总控路径用 `--source` / `--target` 指定；`--check` 永不写文件。
+- 默认事实源优先 `.project-state/project_status.json`，不存在回退 `.project-state/tasks.json`；也可用 `--source` 指定。`--check` 永不写文件。
 
 接入步骤：
 
@@ -1354,7 +1218,7 @@ cp templates/control-board-ci.yml .github/workflows/control-board.yml
 边界说明：
 
 - `--init` 只负责把标记放进去，**不会替你删手工表**——工具判断不了哪张是旧视图；检测到「当前任务状态」小节或 `| 任务 |` 表会告警，仍需人工删除（坑 1）。
-- CI 只有在事实源随仓库提交时才读得到。事实源只在本机 git common-dir 时，CI 会因找不到文件而失败；这种项目应**不加 CI 的 `--check` 步骤**，只依赖提交钩子，并把这个例外写进变更日志。
+- CI 只有在事实源随仓库提交时才读得到。权威注册表只在 common-dir 时，CI 会因找不到文件而失败；用 `project_state.py` 的项目应 `publish` 后把 `.project-state/project_status.json` 纳入版本库再开 CI `--check`。若连快照也不提交，则**不加 CI 的 `--check` 步骤**，只依赖提交钩子，并把这个例外写进变更日志。
 - 参考实现按 JSON 契约工作；项目事实源是 YAML/数据库时，写一个薄适配层输出同样的 JSON 即可，不要改脚本里的渲染逻辑。
 
 **实测效果（供参考，不作为承诺）**：任务可见性从 10/27（17 个从未出现）提升到 27/27；提交时自动重建 + 断言；结构被改坏时提交被阻止；CI 门禁可发现绕过钩子的情况。
@@ -1368,7 +1232,11 @@ cp templates/control-board-ci.yml .github/workflows/control-board.yml
 - [ ] 【v2】多对话/跨会话已建 `00-总控.md`、`10-规划/交接文档.md`
 - [ ] 指令文件（或 `00-使用与更新指南.md`）已写入「缺项即停止」的停止条件（§六）
 - [ ] 有部署/交付动作的项目已建发布证据链字段（§8.5）；无则显式说明不需要
-- [ ] 有任务登记工具的项目已验证「总控查询输出」符合 §8.6：先汇总后明细、进行中在前、`phases` 全量、未知标 `?`
+- [ ] 多对话并行项目已接 §8.4（`scripts/project_state.py`、`.project-state.json` 配置：`init` / `validate` 通过，收尾按 `claim` / `record`）；不接的项目已说明理由
+- [ ] `templates/AGENTS.project-state.md` 的协议、任务收尾第 5 步与优先阅读条目已接入项目指令文件
+- [ ] `project_state.py validate` 已进提交钩子（或说明为何不接）；已演练一次规则/门禁失败路径并留档
+- [ ] 若用 §8.7 或 CI：已 `publish` 快照 `.project-state/project_status.json` 并纳入版本库；权威注册表（含 token）未入库
+- [ ] 有任务登记工具的项目已验证「总控查询输出」符合 §8.6：六段结构、先汇总后明细、进行中/阻塞/待处理在前、`phases` 全量、未知标 `?`
 - [ ] 有机器可读任务源的项目已接 §8.7：总控内为 `PROJECT-STATE` 标记块，旧手工任务表已删除（不得两张表并存）
 - [ ] `--apply` + `--check` 已进提交钩子，`--check` 已进 CI；缺标记时失败关闭（exit 1）
 - [ ] 已演练「块内漂移」与「删除标记」两条失败路径，输出已留档

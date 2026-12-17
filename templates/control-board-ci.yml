@@ -1,8 +1,12 @@
 # memory-playbook §8.7：CI 兜底门禁（只检查、不改）
 #
 # 使用：复制到项目的 .github/workflows/control-board.yml。
-# 前提：事实源（默认 .project-state/tasks.json）必须随仓库提交，CI 才读得到；
-#       若事实源只在本机 git common-dir，CI 无法检查，只能靠提交钩子。
+# 前提：事实源必须随仓库提交，CI 才读得到。
+#       - 用 project_state.py 的项目：先 publish，把 `.project-state/project_status.json`
+#         纳入版本库（claims 已清空、不含 token）；
+#       - 未用 project_state.py 的项目：可提交 `.project-state/tasks.json` 旧最小格式。
+#       若事实源只在本地 git common-dir 且连快照都不提交，CI 无法检查，去掉本工作流，
+#       只靠本地提交钩子，并把该例外写进变更日志。
 
 name: control-board
 

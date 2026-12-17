@@ -10,7 +10,8 @@
   python scripts/sync_control_board.py --apply   # 读事实源，重建并写回（幂等）
   python scripts/sync_control_board.py --check   # 只比对不写，漂移则退出 1
 
-默认路径：事实源 .project-state/tasks.json，目标 .obsidian-vault/00-总控.md。
+默认路径：事实源 .project-state/project_status.json（project_state.py 的发布快照），
+找不到时回退到 .project-state/tasks.json；目标 .obsidian-vault/00-总控.md。
 只依赖 Python 3 标准库；退出码 0 成功，1 结构错误 / 事实源非法 / 漂移。
 """
 
@@ -26,7 +27,8 @@ from pathlib import Path
 
 BEGIN_TEXT = "<!-- PROJECT-STATE:BEGIN 由脚本生成，手改会被覆盖 -->"
 END_TEXT = "<!-- PROJECT-STATE:END -->"
-DEFAULT_SOURCE = ".project-state/tasks.json"
+DEFAULT_SOURCE = ".project-state/project_status.json"
+LEGACY_SOURCE = ".project-state/tasks.json"
 DEFAULT_TARGET = ".obsidian-vault/00-总控.md"
 
 BEGIN_RE = re.compile(r"^\s*<!--\s*PROJECT-STATE:BEGIN\b.*-->\s*$")
@@ -34,14 +36,22 @@ END_RE = re.compile(r"^\s*<!--\s*PROJECT-STATE:END\s*-->\s*$")
 
 STATE_META = {
     "in_progress": ("🔄", "进行中"),
+    "pending_sync": ("📝", "待同步"),
     "awaiting_confirmation": ("⏳", "待确认"),
     "blocked": ("⛔", "受阻"),
     "planned": ("📋", "待处理"),
     "closed": ("✅", "已完成"),
+    "superseded": ("➖", "已取代"),
     "not_applicable": ("➖", "不适用"),
 }
-OPEN_ORDER = {"in_progress": 0, "awaiting_confirmation": 1, "blocked": 2, "planned": 3}
-CLOSED_STATES = ("closed", "not_applicable")
+OPEN_ORDER = {
+    "in_progress": 0,
+    "pending_sync": 1,
+    "awaiting_confirmation": 2,
+    "blocked": 3,
+    "planned": 4,
+}
+CLOSED_STATES = ("closed", "superseded", "not_applicable")
 
 PHASE_META = {
     "done": ("✔", "完成"),
@@ -52,6 +62,16 @@ PHASE_META = {
 }
 STATE_ALIASES = {"pending": "planned"}
 PHASE_ALIASES = {"completed": "done", "todo": "pending"}
+ACCEPTANCE_LABELS = {
+    "unknown": "?",
+    "planned": "计划中",
+    "in_progress": "进行中",
+    "passed": "通过",
+    "failed": "未通过",
+    "blocked": "受阻",
+    "not_applicable": "不适用",
+    "stale": "过期",
+}
 
 
 class BoardError(Exception):
@@ -71,6 +91,18 @@ def _progress(task: dict) -> str:
         return "—"
     done = sum(1 for p in relevant if p["state"] == "done")
     return f"{done}/{len(relevant)}"
+
+
+def _acceptance_text(task: dict) -> str:
+    """同时兼容旧版字符串 acceptance 与 project_state.py 的 fact 对象。"""
+    value = task.get("acceptance")
+    if isinstance(value, dict):
+        status = str(value.get("status") or "").strip()
+        return ACCEPTANCE_LABELS.get(status, status or "?")
+    if value is None:
+        return "?"
+    text = str(value).strip()
+    return text or "?"
 
 
 def load_tasks(source: Path) -> list[dict]:
@@ -138,7 +170,7 @@ def load_tasks(source: Path) -> list[dict]:
                 "id": task_id,
                 "title": str(item.get("title") or task_id).strip(),
                 "state": state,
-                "acceptance": str(item.get("acceptance") or "?").strip(),
+                "acceptance": _acceptance_text(item),
                 "phases": phases,
                 "next_step": str(item.get("next_step") or "").strip(),
                 "closed_at": str(item.get("closed_at") or "").strip(),
@@ -356,11 +388,25 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--init", action="store_true", help="首次接入：确保标记块存在（幂等）")
     group.add_argument("--apply", action="store_true", help="重建并写回标记块（幂等）")
     group.add_argument("--check", action="store_true", help="只比对不写，漂移则退出 1")
-    parser.add_argument("--source", default=DEFAULT_SOURCE, help=f"事实源路径（默认 {DEFAULT_SOURCE}）")
+    parser.add_argument(
+        "--source",
+        default=None,
+        help=(
+            f"事实源路径（默认 {DEFAULT_SOURCE}；"
+            f"不存在时回退到 {LEGACY_SOURCE}）"
+        ),
+    )
     parser.add_argument("--target", default=DEFAULT_TARGET, help=f"总控路径（默认 {DEFAULT_TARGET}）")
     args = parser.parse_args(argv)
 
-    source = Path(args.source).expanduser()
+    if args.source:
+        source = Path(args.source).expanduser()
+    elif Path(DEFAULT_SOURCE).is_file():
+        source = Path(DEFAULT_SOURCE)
+    elif Path(LEGACY_SOURCE).is_file():
+        source = Path(LEGACY_SOURCE)
+    else:
+        source = Path(DEFAULT_SOURCE)
     target = Path(args.target).expanduser()
     try:
         if args.init:

@@ -2,7 +2,7 @@
 # 构建 skill/ 目录与 skill.zip。
 #
 # 单一源：根目录下的 SKILL.md、memory-playbook-guide.md、使用指南.md、CHANGELOG.md
-# 与随包发行的参考实现（scripts/sync_control_board.py、templates/*）是唯一真相；
+# 与随包发行的参考实现（scripts/*、references/*、templates/*）是唯一真相；
 # skill/ 只是这些文件的打包副本，禁止手工编辑，改了源文件就跑本脚本。
 #
 # 打包用 python3 的 zipfile 而非 zip 命令：macOS 自带的 Info-ZIP 3.0 不写 UTF-8
@@ -21,8 +21,13 @@ FILES=(
   "memory-playbook-guide.md"
   "使用指南.md"
   "CHANGELOG.md"
+  "scripts/project_state.py"
   "scripts/sync_control_board.py"
+  "references/project-state.md"
+  "references/project-state-output-format.md"
+  "templates/AGENTS.project-state.md"
   "templates/pre-commit"
+  "templates/pre-commit-project-state"
   "templates/control-board-ci.yml"
 )
 
